@@ -315,12 +315,15 @@ static int ReadICValue (Xi18n i18n_core,
                         void *p,
                         XICAttribute *value_ret,
                         CARD16 *number_ret,
-                        int need_swap)
+                        int need_swap,
+                        int capacity)
 {
     XICAttr *ic_attr = i18n_core->address.xic_attr;
     int i;
 
     *number_ret = (CARD16) 0;
+    if (capacity <= 0)
+        return 0;
 
     for (i = 0;  i < i18n_core->address.ic_attr_num;  i++, ic_attr++)
     {
@@ -342,7 +345,7 @@ static int ReadICValue (Xi18n i18n_core,
             FrameMgr fm;
             extern XimFrameRec attr_head_fr[];
 
-            while (total_length < value_length)
+            while (total_length < value_length && ic_len < capacity)
             {
                 fm = FrameMgrInit (attr_head_fr, (char *) p1, need_swap);
                 /* get data */
@@ -356,8 +359,9 @@ static int ReadICValue (Xi18n i18n_core,
                              p1,
                              (value_ret + ic_len),
                              &number,
-                             need_swap);
-                ic_len++;
+                             need_swap,
+                             capacity - ic_len);
+                ic_len += number;
                 *number_ret += number;
                 p1 += attribute_length;
                 p1 += IMPAD (attribute_length);
@@ -548,7 +552,8 @@ static Bool IsSeparator (Xi18n i18n_core, CARD16 icvalue_id)
 static int GetICValue (Xi18n i18n_core,
                        XICAttribute *attr_ret,
                        CARD16 *id_list,
-                       int list_num)
+                       int list_num,
+                       int capacity)
 {
     XICAttr *xic_attr = i18n_core->address.xic_attr;
     register int i;
@@ -560,7 +565,8 @@ static int GetICValue (Xi18n i18n_core,
     if (IsNestedList (i18n_core, id_list[i]))
     {
         i++;
-        while (i < list_num  &&  !IsSeparator (i18n_core, id_list[i]))
+        while (i < list_num && n < capacity
+               && !IsSeparator (i18n_core, id_list[i]))
         {
             for (j = 0;  j < i18n_core->address.ic_attr_num;  j++)
             {
@@ -666,7 +672,7 @@ void _Xi18nChangeIC (XIMS ims,
     memset (attrib_list, 0, sizeof(XICAttribute)*IC_SIZE);
 
     attrib_num = 0;
-    while (FrameMgrIsIterLoopEnd (fm, &status) == False)
+    while (FrameMgrIsIterLoopEnd (fm, &status) == False && attrib_num < IC_SIZE)
     {
         void *value;
         int value_length;
@@ -686,6 +692,10 @@ void _Xi18nChangeIC (XIMS ims,
     for (i = 0;  i < attrib_num;  i++)
     {
         CARD16 number;
+
+        if (preedit_ic_num >= IC_SIZE || status_ic_num >= IC_SIZE
+            || ic_num >= IC_SIZE)
+            break;
         
         if (IsNestedList (i18n_core, attrib_list[i].attribute_id))
         {
@@ -698,7 +708,8 @@ void _Xi18nChangeIC (XIMS ims,
                              attrib_list[i].value,
                              &pre_attr[preedit_ic_num],
                              &number,
-                             _Xi18nNeedSwap(i18n_core, connect_id));
+                             _Xi18nNeedSwap(i18n_core, connect_id),
+                             IC_SIZE - preedit_ic_num);
                 preedit_ic_num += number;
             }
             else if (attrib_list[i].attribute_id == i18n_core->address.statusAttr_id)
@@ -709,7 +720,8 @@ void _Xi18nChangeIC (XIMS ims,
                              attrib_list[i].value,
                              &sts_attr[status_ic_num],
                              &number,
-                             _Xi18nNeedSwap (i18n_core, connect_id));
+                             _Xi18nNeedSwap (i18n_core, connect_id),
+                             IC_SIZE - status_ic_num);
                 status_ic_num += number;
             }
             else
@@ -726,7 +738,8 @@ void _Xi18nChangeIC (XIMS ims,
                          attrib_list[i].value,
                          &ic_attr[ic_num],
                          &number,
-                         _Xi18nNeedSwap (i18n_core, connect_id));
+                         _Xi18nNeedSwap (i18n_core, connect_id),
+                         IC_SIZE - ic_num);
             ic_num += number;
         }
         /*endif*/
@@ -882,7 +895,7 @@ void _Xi18nGetIC (XIMS ims, IMProtocol *call_data, unsigned char *p)
     memset (attrID_list, 0, sizeof (CARD16)*IC_SIZE);
 
     number = 0;
-    while (FrameMgrIsIterLoopEnd (fm, &status) == False)
+    while (FrameMgrIsIterLoopEnd (fm, &status) == False && number < IC_SIZE)
         FrameMgrGetToken (fm, attrID_list[number++]);
     /*endwhile*/
     FrameMgrFree (fm);
@@ -899,7 +912,8 @@ void _Xi18nGetIC (XIMS ims, IMProtocol *call_data, unsigned char *p)
                 read_number = GetICValue (i18n_core,
                                           &pre_attr[pre_count],
                                           &attrID_list[i],
-                                          number);
+                                          number,
+                                          IC_SIZE - pre_count);
                 i += read_number + 1;
                 pre_count += read_number;
             }
@@ -908,7 +922,8 @@ void _Xi18nGetIC (XIMS ims, IMProtocol *call_data, unsigned char *p)
                 read_number = GetICValue (i18n_core,
                                           &sts_attr[sts_count],
                                           &attrID_list[i],
-                                          number);
+                                          number,
+                                          IC_SIZE - sts_count);
                 i += read_number + 1;
                 sts_count += read_number;
             }
@@ -923,7 +938,8 @@ void _Xi18nGetIC (XIMS ims, IMProtocol *call_data, unsigned char *p)
             read_number = GetICValue (i18n_core,
                                       &ic_attr[ic_count],
                                       &attrID_list[i],
-                                      number);
+                                      number,
+                                      IC_SIZE - ic_count);
             i += read_number;
             ic_count += read_number;
         }

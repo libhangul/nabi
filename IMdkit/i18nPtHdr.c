@@ -484,7 +484,7 @@ static void QueryExtensionMessageProc (XIMS ims,
     query_ext->extension = (XIMStr *) malloc (sizeof (XIMStr)*10);
     memset (query_ext->extension, 0, sizeof (XIMStr)*10);
     number = 0;
-    while (FrameMgrIsIterLoopEnd (fm, &status) == False)
+    while (FrameMgrIsIterLoopEnd (fm, &status) == False && number < 10)
     {
         char *name;
         int str_length;
@@ -876,7 +876,7 @@ static void GetIMValuesMessageProc (XIMS ims,
     name_list = (char **)malloc(sizeof(char *) * 20);
     memset(name_list, 0, sizeof(char *) * 20);
     number = 0;
-    while (FrameMgrIsIterLoopEnd (fm, &status) == False)
+    while (FrameMgrIsIterLoopEnd (fm, &status) == False && number < 20)
     {
         FrameMgrGetToken (fm, im_attrID_list[number]);
         number++;
@@ -1582,7 +1582,7 @@ static void EncodingNegotiatonMessageProc (XIMS ims,
         enc_nego->encoding = (XIMStr *) malloc (sizeof (XIMStr)*10);
         memset (enc_nego->encoding, 0, sizeof (XIMStr)*10);
         i = 0;
-        while (FrameMgrIsIterLoopEnd (fm, &status) == False)
+        while (FrameMgrIsIterLoopEnd (fm, &status) == False && i < 10)
         {
             char *name;
             int str_length;
@@ -1605,9 +1605,9 @@ static void EncodingNegotiatonMessageProc (XIMS ims,
     if (byte_length > 0)
     {
         enc_nego->encodinginfo = (XIMStr *) malloc (sizeof (XIMStr)*10);
-        memset (enc_nego->encoding, 0, sizeof (XIMStr)*10);
+        memset (enc_nego->encodinginfo, 0, sizeof (XIMStr)*10);
         i = 0;
-        while (FrameMgrIsIterLoopEnd (fm, &status) == False)
+        while (FrameMgrIsIterLoopEnd (fm, &status) == False && i < 10)
         {
             char *name;
             int str_length;
