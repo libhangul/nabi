@@ -662,6 +662,15 @@ void _Xi18nChangeIC (XIMS ims,
         FrameMgrGetToken (fm, byte_length);
     }
     /*endif*/
+    /* An empty ic-attribute list (byte_length 0) would still make the loop
+       below read one entry, past the end of the message. */
+    if (byte_length == 0)
+    {
+        FrameMgrFree (fm);
+        _Xi18nSendMessage (ims, connect_id, XIM_ERROR, 0, 0, 0);
+        return;
+    }
+    /*endif*/
     attrib_list = (XICAttribute *) malloc (sizeof (XICAttribute)*IC_SIZE);
     if (!attrib_list)
     {
